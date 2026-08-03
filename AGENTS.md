@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Technical reference for Pudding Context Engine. This is the canonical
+Technical reference for [Pudding Context Engine](https://github.com/PudinDeveloper/pudding-context-engine). This is the canonical
 engineering document — `CLAUDE.md` points here, and `README.md` is the
 user-facing page. Everything about how and why the engine works belongs in this
 file.
@@ -13,7 +13,10 @@ cargo test                 # 32 tests, all fast
 cargo run -- -C /path/to/repo index
 ```
 
-Rust is installed via `mise`. If `cargo` is not on PATH:
+Requires **Rust 1.88+** (`rust-version` in `Cargo.toml`; the binding constraint
+is the `ignore` crate) and a C compiler for the grammars.
+
+Rust is installed via `mise` on this machine. If `cargo` is not on PATH:
 `export PATH="$HOME/.local/share/mise/shims:$PATH"`.
 
 ## Architecture

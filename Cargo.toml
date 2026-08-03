@@ -2,9 +2,14 @@
 name = "pudding"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.88"
 description = "Pudding Context Engine — a repo-agnostic code context engine"
 license = "GPL-3.0-or-later"
 readme = "README.md"
+repository = "https://github.com/PudinDeveloper/pudding-context-engine"
+homepage = "https://github.com/PudinDeveloper/pudding-context-engine"
+keywords = ["code-search", "retrieval", "mcp", "tree-sitter", "context"]
+categories = ["development-tools", "command-line-utilities"]
 
 [[bin]]
 name = "pudding"

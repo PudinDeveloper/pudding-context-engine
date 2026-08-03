@@ -10,11 +10,82 @@ One binary. No cloud. No API key. Nothing leaves your machine.
 
 <br>
 
-![License](https://img.shields.io/badge/license-GPLv3-1f6feb?style=for-the-badge)
+[![License](https://img.shields.io/github/license/PudinDeveloper/pudding-context-engine?style=for-the-badge&color=1f6feb)](LICENSE)
 ![Rust](https://img.shields.io/badge/built_with-Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![Languages](https://img.shields.io/badge/languages-27_+_everything_else-8957e5?style=for-the-badge)
 ![MCP](https://img.shields.io/badge/speaks-MCP-fd4f00?style=for-the-badge)
 ![Offline](https://img.shields.io/badge/runs-100%25_offline-2da44e?style=for-the-badge)
+
+[![Stars](https://img.shields.io/github/stars/PudinDeveloper/pudding-context-engine?style=flat-square&color=e3b341)](https://github.com/PudinDeveloper/pudding-context-engine)
+[![Issues](https://img.shields.io/github/issues/PudinDeveloper/pudding-context-engine?style=flat-square&color=8957e5)](https://github.com/PudinDeveloper/pudding-context-engine/issues)
+[![Last commit](https://img.shields.io/github/last-commit/PudinDeveloper/pudding-context-engine?style=flat-square&color=2da44e)](https://github.com/PudinDeveloper/pudding-context-engine/commits/main)
+
+**[github.com/PudinDeveloper/pudding-context-engine](https://github.com/PudinDeveloper/pudding-context-engine)**
+
+</div>
+
+<br>
+
+<div align="center">
+
+## 🗂️ Speaks your stack
+
+<img src="https://img.shields.io/badge/TIER_1-declaration--level_chunks_·_symbols_·_scope-1f6feb?style=for-the-badge" />
+
+<table>
+<tr>
+<td align="right" valign="middle" width="200">
+<b>⚙️&nbsp;&nbsp;General purpose</b><br>
+<sub>19 languages</sub>
+</td>
+<td valign="middle">
+
+<img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" /> <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black" /> <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" /> <img src="https://img.shields.io/badge/TSX-61DAFB?style=flat-square&logo=react&logoColor=black" /> <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" /> <img src="https://img.shields.io/badge/Go-00ADD8?style=flat-square&logo=go&logoColor=white" /> <img src="https://img.shields.io/badge/Java-437291?style=flat-square&logo=openjdk&logoColor=white" /> <img src="https://img.shields.io/badge/C-A8B9CC?style=flat-square&logo=c&logoColor=black" /> <img src="https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white" /> <img src="https://img.shields.io/badge/Ruby-CC342D?style=flat-square&logo=ruby&logoColor=white" /> <img src="https://img.shields.io/badge/C%23-512BD4?style=flat-square&logo=dotnet&logoColor=white" /> <img src="https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white" /> <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" /> <img src="https://img.shields.io/badge/Swift-F05138?style=flat-square&logo=swift&logoColor=white" /> <img src="https://img.shields.io/badge/Scala-DC322F?style=flat-square&logo=scala&logoColor=white" /> <img src="https://img.shields.io/badge/Bash-4EAA25?style=flat-square&logo=gnubash&logoColor=white" /> <img src="https://img.shields.io/badge/Lua-2C2D72?style=flat-square&logo=lua&logoColor=white" /> <img src="https://img.shields.io/badge/Zig-F7A41D?style=flat-square&logo=zig&logoColor=black" /> <img src="https://img.shields.io/badge/Haskell-5D4F85?style=flat-square&logo=haskell&logoColor=white" />
+
+</td>
+</tr>
+<tr>
+<td align="right" valign="middle">
+<b>💧&nbsp;&nbsp;BEAM</b><br>
+<sub>3 · ExUnit <code>test</code> and<br><code>describe</code> blocks too</sub>
+</td>
+<td valign="middle">
+
+<img src="https://img.shields.io/badge/Elixir-4B275F?style=flat-square&logo=elixir&logoColor=white" /> <img src="https://img.shields.io/badge/Erlang-A90533?style=flat-square&logo=erlang&logoColor=white" /> <img src="https://img.shields.io/badge/HEEx-FD4F00?style=flat-square&logo=phoenixframework&logoColor=white" />
+
+</td>
+</tr>
+<tr>
+<td align="right" valign="middle">
+<b>🗄️&nbsp;&nbsp;Data · config · query</b><br>
+<sub>5 · keys, tables and<br>resources become symbols</sub>
+</td>
+<td valign="middle">
+
+<img src="https://img.shields.io/badge/SQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" /> <img src="https://img.shields.io/badge/JSON-000000?style=flat-square&logo=json&logoColor=white" /> <img src="https://img.shields.io/badge/YAML-CB171E?style=flat-square&logo=yaml&logoColor=white" /> <img src="https://img.shields.io/badge/TOML-9C4121?style=flat-square&logo=toml&logoColor=white" /> <img src="https://img.shields.io/badge/HCL-844FBA?style=flat-square&logo=terraform&logoColor=white" />
+
+</td>
+</tr>
+</table>
+
+<br>
+
+<img src="https://img.shields.io/badge/TIER_2-overlapping_line_windows_·_fully_searchable-2da44e?style=for-the-badge" />
+
+<table>
+<tr><td align="center" width="760">
+
+### 📦 …and every other text file
+
+Makefiles · protobufs · Markdown · Helm charts · `.mdoc` · that in-house DSL half the config lives in
+
+<sub>This is the part most tools skip. **A file is never dropped for the crime of not having a parser.**<br>
+On a real 1577-file monorepo, **17%** land in this tier — indexed, ranked and retrievable like everything else.</sub>
+
+</td></tr>
+</table>
+
+<sub>Missing yours? Adding a language is a dependency and one match arm — see <a href="AGENTS.md#language-support">AGENTS.md</a>.</sub>
 
 </div>
 
@@ -76,11 +147,29 @@ search_code("billing webhook handler")
 
 ## Get started
 
+### Prerequisites
+
+**Rust 1.88 or newer**, plus a C compiler — the 27 tree-sitter grammars build from C.
+
+| | |
+|:--|:--|
+| 🦀 **Any OS** *(recommended)* | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
+| 🪟 **Windows** | `winget install Rustlang.Rustup` — it offers to install the MSVC build tools |
+| 🍎 **macOS** | `brew install rust` &nbsp;·&nbsp; then `xcode-select --install` |
+| 🐧 **Linux** | rustup as above &nbsp;·&nbsp; then `build-essential` (Debian) or `gcc` (Fedora/Arch) |
+| 🔧 **mise / asdf** | `mise use -g rust@latest` |
+
+<sub>Check with <code>rustc --version</code>. Distro packages (<code>apt</code>, <code>dnf</code>, <code>pacman</code>) often ship a Rust older than 1.88 — rustup or mise avoids that.</sub>
+
+### Build
+
 ```bash
-git clone https://github.com/yourname/pudding-context-engine
+git clone https://github.com/PudinDeveloper/pudding-context-engine.git
 cd pudding-context-engine
 cargo build --release
 ```
+
+<sub>The first build compiles all 27 grammars, so give it a few minutes; after that it's incremental. Optionally <code>cargo install --path .</code> to put <code>pudding</code> on your PATH.</sub>
 
 Point it at any repository and index it:
 
@@ -122,8 +211,8 @@ Pudding speaks **MCP** over stdio, so your assistant can call it directly:
 {
   "mcpServers": {
     "pudding": {
-      "command": "/path/to/pudding",
-      "args": ["-C", "/path/to/your/repo", "serve"]
+      "command": "/absolute/path/to/pudding-context-engine/target/release/pudding",
+      "args": ["-C", "/absolute/path/to/your/repo", "serve"]
     }
   }
 }
@@ -138,65 +227,6 @@ model to grep in a loop again:
 | 📄 `read_span` | exact line range of a file |
 | 📊 `index_status` | freshness and coverage by language |
 | ♻️ `reindex` | catch up with the working tree |
-
-<br>
-
-## Languages
-
-**27 languages get syntax-aware treatment** — split at real declaration
-boundaries, with symbol names and enclosing scope attached.
-
-<div align="center">
-
-<sub>**General purpose**</sub><br>
-<img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" />
-<img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
-<img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-<img src="https://img.shields.io/badge/TSX-61DAFB?style=flat-square&logo=react&logoColor=black" />
-<img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" />
-<img src="https://img.shields.io/badge/Go-00ADD8?style=flat-square&logo=go&logoColor=white" />
-<img src="https://img.shields.io/badge/Java-437291?style=flat-square&logo=openjdk&logoColor=white" />
-<img src="https://img.shields.io/badge/C-A8B9CC?style=flat-square&logo=c&logoColor=black" />
-<img src="https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white" />
-<img src="https://img.shields.io/badge/Ruby-CC342D?style=flat-square&logo=ruby&logoColor=white" />
-<img src="https://img.shields.io/badge/C%23-512BD4?style=flat-square&logo=dotnet&logoColor=white" />
-<img src="https://img.shields.io/badge/PHP-777BB4?style=flat-square&logo=php&logoColor=white" />
-<img src="https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
-<img src="https://img.shields.io/badge/Swift-F05138?style=flat-square&logo=swift&logoColor=white" />
-<img src="https://img.shields.io/badge/Scala-DC322F?style=flat-square&logo=scala&logoColor=white" />
-<img src="https://img.shields.io/badge/Bash-4EAA25?style=flat-square&logo=gnubash&logoColor=white" />
-<img src="https://img.shields.io/badge/Lua-2C2D72?style=flat-square&logo=lua&logoColor=white" />
-<img src="https://img.shields.io/badge/Zig-F7A41D?style=flat-square&logo=zig&logoColor=black" />
-<img src="https://img.shields.io/badge/Haskell-5D4F85?style=flat-square&logo=haskell&logoColor=white" />
-
-<br><br>
-
-<sub>**BEAM** — with Elixir's `call`-based grammar handled properly, ExUnit `test` and `describe` blocks included</sub><br>
-<img src="https://img.shields.io/badge/Elixir-4B275F?style=flat-square&logo=elixir&logoColor=white" />
-<img src="https://img.shields.io/badge/Erlang-A90533?style=flat-square&logo=erlang&logoColor=white" />
-<img src="https://img.shields.io/badge/HEEx-FD4F00?style=flat-square&logo=phoenixframework&logoColor=white" />
-
-<br><br>
-
-<sub>**Data · config · query** — keys, tables and resource names become searchable symbols</sub><br>
-<img src="https://img.shields.io/badge/SQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
-<img src="https://img.shields.io/badge/JSON-000000?style=flat-square&logo=json&logoColor=white" />
-<img src="https://img.shields.io/badge/YAML-CB171E?style=flat-square&logo=yaml&logoColor=white" />
-<img src="https://img.shields.io/badge/TOML-9C4121?style=flat-square&logo=toml&logoColor=white" />
-<img src="https://img.shields.io/badge/HCL-844FBA?style=flat-square&logo=terraform&logoColor=white" />
-
-</div>
-
-<br>
-
-### 📦 …and every other text file, too
-
-This is the part most tools skip. Your Makefiles, your protobufs, your `.mdoc`
-docs, your Helm charts, that in-house DSL half the config lives in — all of it
-gets indexed with overlapping line windows and stays fully searchable.
-
-A file is never skipped for the crime of not having a parser. On a real
-1577-file monorepo, **17% of files** land in this tier and remain retrievable.
 
 <br>
 
@@ -302,12 +332,17 @@ Engineering documentation lives entirely in **[AGENTS.md](AGENTS.md)** —
 architecture, rationale, benchmarks, and a methodology section recording the
 specific ways measurements here have gone wrong before.
 
+Bugs, language requests and retrieval failures are all welcome on the
+[issue tracker](https://github.com/PudinDeveloper/pudding-context-engine/issues).
+A query that returns the wrong thing is a genuinely useful report — paste the
+query and what you expected.
+
 <br>
 
 ## License
 
-GNU General Public License v3.0. Use it, read it, fork it, ship it — derivative
-works stay free too.
+[GNU General Public License v3.0](LICENSE). Use it, read it, fork it, ship it —
+derivative works stay free too.
 
 <div align="center">
 <br>
