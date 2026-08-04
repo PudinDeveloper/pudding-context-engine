@@ -2,12 +2,16 @@ mod chunk;
 mod index;
 mod lang;
 mod mcp;
+mod paths;
+mod registry;
 mod search;
+mod session;
+mod status;
 mod store;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::index::{index_repo, IndexOptions};
 use crate::search::{pack, search, SearchOptions};
@@ -52,14 +56,47 @@ enum Command {
     /// Run as an MCP server over stdio.
     Serve,
     /// Show index coverage and freshness.
-    Status,
+    Status {
+        /// Emit the machine-readable status payload.
+        #[arg(long)]
+        json: bool,
+        /// Report every repository in the registry, not just this one.
+        #[arg(long)]
+        all: bool,
+    },
+}
+
+/// Nearest enclosing VCS root, or the starting directory if there is none.
+///
+/// Matters for `serve`: a globally registered MCP server is launched with
+/// whatever working directory the client picked, which may be a subdirectory of
+/// the repository. Indexing from there would silently cover only part of the
+/// codebase and leave a stray `.pudding/` behind in every subdirectory it was
+/// started from.
+fn repo_root_from(start: &Path) -> PathBuf {
+    for dir in start.ancestors() {
+        if dir.join(".git").exists() || dir.join(".hg").exists() || dir.join(".svn").exists() {
+            return dir.to_path_buf();
+        }
+    }
+    start.to_path_buf()
+}
+
+/// Registry paths, with the current repo included even if it was never recorded.
+fn registry_roots(current: &Path) -> Result<Vec<PathBuf>> {
+    let mut roots: Vec<PathBuf> = registry::list()?.into_iter().map(|e| e.path).collect();
+    let here = current.canonicalize().unwrap_or_else(|_| current.to_path_buf());
+    if !roots.contains(&here) {
+        roots.insert(0, here);
+    }
+    Ok(roots)
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let root = match cli.repo {
         Some(p) => p.canonicalize()?,
-        None => std::env::current_dir()?,
+        None => repo_root_from(&std::env::current_dir()?),
     };
 
     match cli.command {
@@ -72,6 +109,7 @@ fn main() -> Result<()> {
                 r.indexed, r.chunks, r.unchanged, r.removed, r.skipped, r.elapsed_ms
             );
             println!("index: {}", store.db_path.display());
+            registry::record(&root)?;
         }
 
         Command::Search { query, limit, path, context, token_budget } => {
@@ -106,7 +144,13 @@ fn main() -> Result<()> {
 
         Command::Serve => mcp::serve(root)?,
 
-        Command::Status => {
+        Command::Status { json, all } => {
+            if json {
+                let roots = if all { registry_roots(&root)? } else { vec![root.clone()] };
+                let payload = status::collect(&roots)?;
+                println!("{}", serde_json::to_string_pretty(&payload)?);
+                return Ok(());
+            }
             let store = Store::open_existing(&root)?;
             let s = store.stats()?;
             println!("root:    {}", root.display());
@@ -127,4 +171,28 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_the_repo_root_from_a_subdirectory() {
+        let base = std::env::temp_dir().join(format!("pudding-root-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let deep = base.join("repo/packages/api/src");
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::create_dir_all(base.join("repo/.git")).unwrap();
+
+        assert_eq!(repo_root_from(&deep), base.join("repo"));
+        assert_eq!(repo_root_from(&base.join("repo")), base.join("repo"));
+
+        // No VCS anywhere above: stay put rather than wander to /.
+        let orphan = base.join("loose/dir");
+        std::fs::create_dir_all(&orphan).unwrap();
+        assert_eq!(repo_root_from(&orphan), orphan);
+
+        std::fs::remove_dir_all(&base).ok();
+    }
 }

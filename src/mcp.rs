@@ -15,8 +15,30 @@ use crate::store::Store;
 
 const PROTOCOL_VERSION: &str = "2024-11-05";
 
+/// Above this many indexed files we skip the startup refresh. The no-op rescan
+/// is 26 ms on a 1577-file repo and the walk is O(files), so a very large
+/// monorepo could add seconds to session startup — which the user would
+/// experience as their assistant being slow to wake up, and would never trace
+/// back to here.
+const AUTO_REFRESH_FILE_LIMIT: i64 = 20_000;
+
 pub fn serve(root: PathBuf) -> Result<()> {
+    // Announce this session. Never fatal: a server that cannot write its lock
+    // must still serve — the status panel losing a row is a far smaller failure
+    // than an assistant losing its retrieval.
+    let _session = match crate::session::acquire(&root) {
+        Ok(g) => Some(g),
+        Err(e) => {
+            eprintln!("pudding: could not register session: {e}");
+            None
+        }
+    };
+    if let Err(e) = crate::registry::record(&root) {
+        eprintln!("pudding: could not record repo in registry: {e}");
+    }
+
     let mut store = Store::open(&root)?;
+    refresh_on_startup(&root, &mut store);
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
 
@@ -59,6 +81,31 @@ pub fn serve(root: PathBuf) -> Result<()> {
         write(&mut stdout, response)?;
     }
     Ok(())
+}
+
+/// Bring the index up to date as the session opens.
+///
+/// This is what makes a daemon unnecessary for freshness: the only moment the
+/// index has to be current is the moment an assistant starts asking, and that is
+/// exactly now. Diagnostics go to **stderr** — stdout is the JSON-RPC channel and
+/// a stray byte there corrupts the protocol.
+fn refresh_on_startup(root: &Path, store: &mut Store) {
+    let known_files = store.stats().map(|s| s.files).unwrap_or(0);
+    if known_files > AUTO_REFRESH_FILE_LIMIT {
+        eprintln!(
+            "pudding: {known_files} indexed files exceeds the {AUTO_REFRESH_FILE_LIMIT} \
+             auto-refresh limit; skipping startup refresh (run `pudding index`)"
+        );
+        return;
+    }
+    match index_repo(root, store, &IndexOptions { quiet: true, ..Default::default() }) {
+        Ok(r) if r.indexed > 0 || r.removed > 0 => eprintln!(
+            "pudding: refreshed {} file(s), removed {}, in {}ms",
+            r.indexed, r.removed, r.elapsed_ms
+        ),
+        Ok(_) => {}
+        Err(e) => eprintln!("pudding: startup refresh failed: {e}"),
+    }
 }
 
 fn tool_schemas() -> Value {

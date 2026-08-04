@@ -313,7 +313,9 @@ This is a young project, and it would rather tell you the truth than oversell.
 |:--|:--|
 | ✅ | Incremental indexing, 27 languages + universal fallback |
 | ✅ | Hybrid lexical retrieval, span assembly, MCP server |
+| ✅ | `pudding status --json` — machine-readable health, live session tracking |
 | 🚧 | Eval harness mined from git history |
+| ⬜ | Menubar app + `brew`/`scoop` install |
 | ⬜ | Embeddings + HNSW for the vocabulary-gap cases |
 | ⬜ | Cross-encoder reranking |
 | ⬜ | Cross-file symbol graph — callers, callees, blast radius |

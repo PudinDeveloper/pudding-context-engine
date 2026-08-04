@@ -241,6 +241,63 @@ fn looks_minified(src: &str) -> bool {
     src.len() / lines > 200
 }
 
+/// Whether the working tree has moved since `since`, decided as cheaply as
+/// possible.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Freshness {
+    /// No tracked file is newer than the index.
+    Fresh,
+    /// This file is newer — returned on the first one found, so the common case
+    /// exits early instead of walking the whole tree.
+    Stale(PathBuf),
+    /// The tree is larger than `max_files`; we declined to walk it rather than
+    /// make a status call cost seconds.
+    Unknown,
+}
+
+pub fn freshness_since(root: &Path, since: i64, max_files: usize) -> Freshness {
+    let mut seen = 0usize;
+    let walker = WalkBuilder::new(root)
+        .hidden(true)
+        .git_ignore(true)
+        .git_global(true)
+        .git_exclude(true)
+        .require_git(false)
+        .add_custom_ignore_filename(".puddingignore")
+        .filter_entry(|e| {
+            !e.file_name()
+                .to_str()
+                .map(|n| SKIP_DIRS.contains(&n))
+                .unwrap_or(false)
+        })
+        .build();
+
+    for entry in walker.flatten() {
+        if !entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
+            continue;
+        }
+        if skip_by_name(entry.path()) {
+            continue;
+        }
+        seen += 1;
+        if seen > max_files {
+            return Freshness::Unknown;
+        }
+        let mtime = entry
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs() as i64);
+        if let Some(mtime) = mtime {
+            if mtime > since {
+                return Freshness::Stale(entry.path().to_path_buf());
+            }
+        }
+    }
+    Freshness::Fresh
+}
+
 /// Re-index a known set of paths — the entry point the file watcher will call.
 /// Exercised by tests today; wired to `notify` in phase 6.
 #[allow(dead_code)]

@@ -138,6 +138,27 @@ impl Store {
         Ok(store)
     }
 
+    /// Read-only-in-spirit reader for another repository's index.
+    ///
+    /// Does not create the directory and does not apply the schema — this opens
+    /// somebody else's database and must not migrate it. It is opened
+    /// read-write rather than with SQLITE_OPEN_READ_ONLY on purpose: a database
+    /// with an uncheckpointed WAL needs write access to recover it, and a
+    /// truly read-only handle would fail. `immutable=1` would "work" by
+    /// ignoring the WAL entirely, which is worse than failing — it would report
+    /// a populated index as empty.
+    pub fn open_reader(root: &Path) -> Result<Store> {
+        let db_path = root.join(".pudding").join("index.db");
+        anyhow::ensure!(db_path.exists(), "no index at {}", db_path.display());
+        let conn = Connection::open(&db_path)
+            .with_context(|| format!("opening {}", db_path.display()))?;
+        // Explicit: rusqlite's default is 5000 ms and documented as subject to
+        // change. A user-facing status panel must not stall for five seconds
+        // because an indexer happened to be writing.
+        conn.execute_batch("PRAGMA busy_timeout = 2000;")?;
+        Ok(Store { conn, db_path })
+    }
+
     pub fn open_existing(root: &Path) -> Result<Store> {
         let db_path = root.join(".pudding").join("index.db");
         anyhow::ensure!(

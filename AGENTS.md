@@ -54,7 +54,65 @@ src/store.rs    SQLite schema, FTS5, sub-token splitting, candidate SQL
 src/index.rs    walk, filter, hash, parallel parse, batched write
 src/search.rs   generators, weighted RRF, priors, span merge, packing
 src/mcp.rs      JSON-RPC over stdio
+src/status.rs   the status payload: closed vocabularies, server-side headline
+src/session.rs  session liveness by advisory file lock
+src/registry.rs cross-repo registry of known repositories
+src/paths.rs    platform state dir, RFC 3339 formatting
 ```
+
+## The status contract
+
+`pudding status --json [--all]` emits the payload the menubar app renders. Two
+rules govern it, and both exist to stop the UI from claiming more than we know:
+
+- **Closed vocabularies.** `repos[].state` is one of `fresh | stale | unknown |
+  missing | unreadable`; `watcher.state` is `absent | stopped | running |
+  degraded`. `unreadable` is deliberately distinct from a zero chunk count — an
+  index we could not open must never render as an empty one.
+- **The headline is computed in the CLI**, not the frontend, so the two surfaces
+  can never disagree about what is true. It says "Pudding is ready", never
+  "running", because until a watcher exists nothing of ours runs continuously.
+
+Sections we cannot yet determine honestly are `null` rather than a plausible
+default: `registration` and `autostart` arrive with their own phases, and an
+empty array would assert "registered nowhere", which is a different claim.
+
+### Session liveness is an advisory lock, not a process scan
+
+`serve` holds an exclusive `File::lock` on `<state>/sessions/<pid>.lock` for its
+lifetime. The kernel releases it when the process dies — including under
+`SIGKILL`, which is how MCP hosts terminate children — so liveness needs no
+heartbeat and has no staleness window. A lock we can acquire is one nobody
+holds, so the reader reaps it. Metadata lives in an unlocked sibling `.json`
+because an exclusive lock on Windows denies readers.
+
+Rejected: scanning the process table. A name match cannot attribute a session to
+a repository, matches any binary called `pudding`, and truncates at 15 characters
+on Linux. This is also why `rust-version` is **1.89** — `File::lock` stabilised
+there (verified against the stdlib docs, not assumed).
+
+### Reading another repo's index
+
+`Store::open_reader` does not create the directory and does not apply the schema:
+it opens somebody else's database and must not migrate it. It opens read-write
+rather than `SQLITE_OPEN_READ_ONLY` on purpose — a database with an
+uncheckpointed WAL needs write access to recover it. Measured on this repo:
+`index.db` at 4096 bytes beside a 749,872-byte `-wal` reads correctly as 12
+files / 236 chunks. `immutable=1` would have reported zero, which is worse than
+failing. `busy_timeout` is set explicitly because rusqlite's 5000 ms default is
+documented as subject to change, and a status panel must not stall for five
+seconds behind an indexer.
+
+### `serve` refreshes on startup
+
+This is why no daemon is needed for freshness: the only moment the index must be
+current is when an assistant starts asking, and that is exactly session start.
+Verified end to end — append a function, `status` reports `stale`, open a session,
+`search_code` finds it with no manual reindex, `status` reports `fresh`.
+Diagnostics go to **stderr**; stdout is the JSON-RPC channel and a stray byte
+there corrupts the protocol. Skipped above `AUTO_REFRESH_FILE_LIMIT` indexed
+files, since the walk is O(files) and a very large monorepo would show up as the
+assistant being slow to wake.
 
 ## Design rationale
 
@@ -153,6 +211,7 @@ Phase 1 is built and working. 32 tests pass.
 | ✅ SQLite + FTS5, camel/snake sub-token indexing | `src/store.rs` |
 | ✅ 4-generator retrieval, weighted RRF, priors, span packing | `src/search.rs` |
 | ✅ MCP server, 4 tools | `src/mcp.rs` |
+| ✅ Status contract, session locks, self-freshening `serve` | `src/status.rs`, `src/session.rs` |
 | ⬜ Git-history eval harness | **next** |
 | ⬜ Embeddings + HNSW | |
 | ⬜ Cross-encoder reranker | |
