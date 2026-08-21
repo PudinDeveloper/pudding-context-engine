@@ -155,7 +155,7 @@ search_code("billing webhook handler")
 |:--|:--|
 | 🦀 **Any OS** *(recommended)* | `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \| sh` |
 | 🪟 **Windows** | `winget install Rustlang.Rustup` — it offers to install the MSVC build tools |
-| 🍎 **macOS** | `brew install rust` &nbsp;·&nbsp; then `xcode-select --install` |
+| 🍎 **macOS** | `brew install rust` &nbsp;·&nbsp; then `xcode-select --install` &nbsp;·&nbsp; <sub>see the PATH note below</sub> |
 | 🐧 **Linux** | rustup as above &nbsp;·&nbsp; then `build-essential` (Debian) or `gcc` (Fedora/Arch) |
 | 🔧 **mise / asdf** | `mise use -g rust@latest` |
 
@@ -169,7 +169,57 @@ cd pudding-context-engine
 cargo build --release
 ```
 
-<sub>The first build compiles all 27 grammars, so give it a few minutes; after that it's incremental. Optionally <code>cargo install --path .</code> to put <code>pudding</code> on your PATH.</sub>
+<sub>The first build compiles all 27 grammars, so give it a few minutes; after that it's incremental.</sub>
+
+### Make `pudding` available in any terminal
+
+`cargo build` leaves the binary in `./target/release/`, which is not on your
+PATH. Install it properly:
+
+```bash
+cargo install --path .
+```
+
+That copies it to `~/.cargo/bin/pudding` (`%USERPROFILE%\.cargo\bin` on Windows).
+**Open a new terminal**, then confirm:
+
+```bash
+pudding --version
+```
+
+### "command not found" after installing
+
+This is the common one, and it is not your mistake. `cargo install` always puts
+binaries in `~/.cargo/bin`, but only **rustup** adds that folder to your PATH.
+If you installed Rust with **Homebrew** (`brew install rust`), with **mise**, or
+through a package manager, nothing touched your shell profile — so the binary
+exists and your shell cannot see it.
+
+Diagnose it in one line:
+
+```bash
+ls -l ~/.cargo/bin/pudding; echo ---; echo $PATH | tr ':' '\n' | grep cargo
+```
+
+- File listed, nothing after `---` → PATH problem, fix it below.
+- No such file → the build did not install. `cargo build --release` only leaves
+  it in `./target/release/`; run `cargo install --path .` from the repo.
+
+Add the folder to your PATH:
+
+| shell | one-off command |
+|:--|:--|
+| **zsh** (macOS default) | `echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> ~/.zshrc` |
+| **bash** | `echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> ~/.bashrc` |
+| **fish** | `fish_add_path ~/.cargo/bin` |
+| **PowerShell** | `[Environment]::SetEnvironmentVariable("Path", $env:Path + ";$env:USERPROFILE\.cargo\bin", "User")` |
+
+Then open a new terminal again — PATH changes only apply to shells started
+afterwards.
+
+<sub>Prefer not to install it? Every command works with the full path:
+<code>./target/release/pudding status</code>. If you do that, use the same full path
+in your MCP config.</sub>
 
 Point it at any repository and index it:
 
