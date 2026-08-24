@@ -37,8 +37,8 @@ fn one() -> u32 {
     1
 }
 
-fn registry_path() -> Result<PathBuf> {
-    Ok(state_dir()?.join("registry.json"))
+fn registry_path_in(dir: &Path) -> PathBuf {
+    dir.join("registry.json")
 }
 
 fn load(path: &Path) -> Registry {
@@ -52,8 +52,17 @@ fn load(path: &Path) -> Registry {
 
 /// Record `repo` as known, or bump its `last_seen`. Idempotent.
 pub fn record(repo: &Path) -> Result<()> {
-    let dir = state_dir()?;
-    let path = dir.join("registry.json");
+    record_in(&state_dir()?, repo)
+}
+
+/// `record`, against an explicit state directory.
+///
+/// The directory is a parameter so tests get one of their own instead of writing
+/// to the registry the user's own repositories live in.
+pub fn record_in(dir: &Path, repo: &Path) -> Result<()> {
+    std::fs::create_dir_all(dir)
+        .with_context(|| format!("creating {}", dir.display()))?;
+    let path = registry_path_in(dir);
     let lock_path = dir.join("registry.lock");
 
     let lock = File::create(&lock_path)?;
@@ -86,15 +95,28 @@ pub fn record(repo: &Path) -> Result<()> {
 /// still returned — the caller reports them as `missing` rather than hiding them,
 /// so a moved repo is visible instead of silently vanishing.
 pub fn list() -> Result<Vec<RepoEntry>> {
-    let mut repos = load(&registry_path()?).repos;
+    list_in(&state_dir()?)
+}
+
+/// `list`, against an explicit state directory. See `record_in`.
+pub fn list_in(dir: &Path) -> Result<Vec<RepoEntry>> {
+    let mut repos = load(&registry_path_in(dir)).repos;
     repos.sort_by(|a, b| b.last_seen.cmp(&a.last_seen));
     Ok(repos)
 }
 
 /// Drop a repository from the registry.
+///
+/// No caller yet — the logic lives in `forget_in`, which the tests drive, and
+/// this wrapper is here for the CLI surface `record`/`list` already have.
+#[allow(dead_code)]
 pub fn forget(repo: &Path) -> Result<bool> {
-    let dir = state_dir()?;
-    let path = dir.join("registry.json");
+    forget_in(&state_dir()?, repo)
+}
+
+/// `forget`, against an explicit state directory. See `record_in`.
+pub fn forget_in(dir: &Path, repo: &Path) -> Result<bool> {
+    let path = registry_path_in(dir);
     let lock = File::create(dir.join("registry.lock"))?;
     lock.lock()?;
 
@@ -119,13 +141,23 @@ mod tests {
 
     #[test]
     fn recording_is_idempotent_and_forget_removes() -> Result<()> {
+        // A state directory of this test's own. The real one is the user's
+        // registry of repositories, and `pudding index` writes to it whenever it
+        // runs — not something a test should be counting entries in, let alone
+        // editing.
+        let state = std::env::temp_dir().join(format!("pudding-reg-state-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&state);
+        std::fs::create_dir_all(&state)?;
+
         let repo = std::env::temp_dir().join(format!("pudding-reg-{}", std::process::id()));
         std::fs::create_dir_all(&repo)?;
 
-        record(&repo)?;
-        let after_first = list()?;
-        record(&repo)?;
-        let after_second = list()?;
+        record_in(&state, &repo)?;
+        let after_first = list_in(&state)?;
+        assert_eq!(after_first.len(), 1, "expected exactly the repo just recorded");
+
+        record_in(&state, &repo)?;
+        let after_second = list_in(&state)?;
         assert_eq!(
             after_first.len(),
             after_second.len(),
@@ -135,11 +167,12 @@ mod tests {
         let canonical = repo.canonicalize()?;
         assert!(after_second.iter().any(|e| e.path == canonical));
 
-        assert!(forget(&repo)?);
-        assert!(!list()?.iter().any(|e| e.path == canonical));
-        assert!(!forget(&repo)?, "forgetting twice should report no change");
+        assert!(forget_in(&state, &repo)?);
+        assert!(!list_in(&state)?.iter().any(|e| e.path == canonical));
+        assert!(!forget_in(&state, &repo)?, "forgetting twice should report no change");
 
         std::fs::remove_dir_all(&repo).ok();
+        std::fs::remove_dir_all(&state).ok();
         Ok(())
     }
 }
