@@ -9,7 +9,7 @@ file.
 
 ```bash
 cargo build --release      # 27 compiled grammars; a clean build is slow
-cargo test                 # 32 tests, all fast
+cargo test                 # 47 tests, all fast
 cargo run -- -C /path/to/repo index
 ```
 
@@ -202,7 +202,7 @@ reachable through the scope tokens folded into their members in `store.rs`.
 
 ## Status
 
-Phase 1 is built and working. 32 tests pass.
+Phase 1 is built and working. 47 tests pass.
 
 | | |
 |---|---|

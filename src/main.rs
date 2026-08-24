@@ -9,7 +9,7 @@ mod session;
 mod status;
 mod store;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use std::path::{Path, PathBuf};
 
@@ -20,7 +20,8 @@ use crate::store::Store;
 #[derive(Parser)]
 #[command(name = "pudding", version, about = "A repo-agnostic code context engine")]
 struct Cli {
-    /// Repository root (defaults to the current directory).
+    /// Repository root. Defaults to `$PUDDING_REPO`, else the enclosing VCS
+    /// repository of the current directory.
     #[arg(short = 'C', long, global = true)]
     repo: Option<PathBuf>,
 
@@ -92,12 +93,52 @@ fn registry_roots(current: &Path) -> Result<Vec<PathBuf>> {
     Ok(roots)
 }
 
+/// Resolve the repository root: `-C`, then `$PUDDING_REPO`, then the walk-up.
+///
+/// `repo_root_from` handles the common case, but it can only answer with a
+/// directory it was given. GUI hosts launch stdio MCP servers from `/` —
+/// inherited from the app bundle, not from any project — and there is no VCS
+/// marker above `/` to find, so the walk-up hands back `/` and `Store::open`
+/// tries to create `/.pudding` on a read-only filesystem. The path error that
+/// produces says nothing about the real problem: nothing had told the server
+/// which repository to serve.
+///
+/// So `/` is rejected outright, and `$PUDDING_REPO` exists to give a host that
+/// cannot control its child's working directory some way to say. Any other
+/// directory without a VCS marker is still honoured — see `repo_root_from`.
+fn resolve_root(explicit: Option<PathBuf>) -> Result<PathBuf> {
+    let env_repo = std::env::var_os("PUDDING_REPO").map(PathBuf::from);
+    resolve_root_from(explicit, env_repo, &std::env::current_dir()?)
+}
+
+fn resolve_root_from(
+    explicit: Option<PathBuf>,
+    env_repo: Option<PathBuf>,
+    cwd: &Path,
+) -> Result<PathBuf> {
+    if let Some(p) = explicit {
+        return p.canonicalize().with_context(|| format!("resolving --repo {}", p.display()));
+    }
+    if let Some(p) = env_repo {
+        return p.canonicalize().with_context(|| format!("resolving $PUDDING_REPO {}", p.display()));
+    }
+    let root = repo_root_from(cwd);
+    // Only the filesystem root has no parent. Everything else, VCS marker or
+    // not, is a directory someone deliberately stood in.
+    anyhow::ensure!(
+        root.parent().is_some(),
+        "no repository root: `/` is never a repository, and there is no .git, .hg \
+         or .svn above {}.\n\
+         Pass -C <path> or set PUDDING_REPO. GUI hosts start MCP servers from `/`, \
+         which names no repository to index.",
+        cwd.display()
+    );
+    Ok(root)
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let root = match cli.repo {
-        Some(p) => p.canonicalize()?,
-        None => repo_root_from(&std::env::current_dir()?),
-    };
+    let root = resolve_root(cli.repo)?;
 
     match cli.command {
         Command::Index { force, max_file_bytes } => {
@@ -177,6 +218,13 @@ fn main() -> Result<()> {
 mod tests {
     use super::*;
 
+    fn scratch(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("pudding-root-{}-{}", std::process::id(), name));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d.canonicalize().unwrap()
+    }
+
     #[test]
     fn resolves_the_repo_root_from_a_subdirectory() {
         let base = std::env::temp_dir().join(format!("pudding-root-{}", std::process::id()));
@@ -194,5 +242,62 @@ mod tests {
         assert_eq!(repo_root_from(&orphan), orphan);
 
         std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[test]
+    fn explicit_repo_outranks_env_and_cwd() -> Result<()> {
+        let want = scratch("explicit");
+        let other = scratch("explicit-env");
+        let got = resolve_root_from(Some(want.clone()), Some(other), Path::new("/"))?;
+        assert_eq!(got, want);
+        Ok(())
+    }
+
+    #[test]
+    fn env_repo_outranks_cwd() -> Result<()> {
+        let want = scratch("env");
+        let got = resolve_root_from(None, Some(want.clone()), Path::new("/"))?;
+        assert_eq!(got, want);
+        Ok(())
+    }
+
+    #[test]
+    fn resolve_root_delegates_to_the_walk_up() -> Result<()> {
+        // `repo_root_from` has its own test; this pins the wiring, so a future
+        // edit cannot quietly go back to using the cwd verbatim.
+        let root = scratch("walkup");
+        std::fs::create_dir_all(root.join(".git"))?;
+        std::fs::create_dir_all(root.join("src/deep"))?;
+
+        let got = resolve_root_from(None, None, &root.join("src/deep"))?;
+        assert_eq!(got, root, "a subdirectory must resolve to the repo root, not itself");
+
+        std::fs::remove_dir_all(&root).ok();
+        Ok(())
+    }
+
+    #[test]
+    fn linked_worktree_git_file_counts_as_a_root() -> Result<()> {
+        // A linked worktree has a `.git` file, not a directory, so the walk-up
+        // has to test for presence rather than for a directory.
+        let root = scratch("worktree");
+        std::fs::write(root.join(".git"), "gitdir: /elsewhere/.git/worktrees/wt\n")?;
+        std::fs::create_dir_all(root.join("src"))?;
+
+        let got = resolve_root_from(None, None, &root.join("src"))?;
+        assert_eq!(got, root, "a `.git` file is a root just as much as a `.git` directory");
+
+        std::fs::remove_dir_all(&root).ok();
+        Ok(())
+    }
+
+    #[test]
+    fn rootless_cwd_is_an_error_not_a_write_to_slash() {
+        // The bug this pins: a GUI host spawns `pudding serve` with a cwd of `/`,
+        // the walk-up finds no VCS marker and hands back `/`, and Store::open
+        // tries to create `/.pudding` on a read-only filesystem.
+        let err = resolve_root_from(None, None, Path::new("/")).unwrap_err().to_string();
+        assert!(err.contains("no repository root"), "unhelpful error: {err}");
+        assert!(err.contains("PUDDING_REPO"), "error must name the way out: {err}");
     }
 }
