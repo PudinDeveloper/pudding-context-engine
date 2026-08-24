@@ -91,34 +91,12 @@ pub fn list() -> Result<Vec<RepoEntry>> {
     Ok(repos)
 }
 
-/// Drop a repository from the registry.
-pub fn forget(repo: &Path) -> Result<bool> {
-    let dir = state_dir()?;
-    let path = dir.join("registry.json");
-    let lock = File::create(dir.join("registry.lock"))?;
-    lock.lock()?;
-
-    let mut reg = load(&path);
-    let canonical = repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf());
-    let before = reg.repos.len();
-    reg.repos.retain(|e| e.path != canonical);
-    let removed = reg.repos.len() != before;
-
-    if removed {
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(&reg)?)?;
-        std::fs::rename(&tmp, &path)?;
-    }
-    let _ = lock.unlock();
-    Ok(removed)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn recording_is_idempotent_and_forget_removes() -> Result<()> {
+    fn recording_is_idempotent() -> Result<()> {
         let repo = std::env::temp_dir().join(format!("pudding-reg-{}", std::process::id()));
         std::fs::create_dir_all(&repo)?;
 
@@ -134,10 +112,6 @@ mod tests {
 
         let canonical = repo.canonicalize()?;
         assert!(after_second.iter().any(|e| e.path == canonical));
-
-        assert!(forget(&repo)?);
-        assert!(!list()?.iter().any(|e| e.path == canonical));
-        assert!(!forget(&repo)?, "forgetting twice should report no change");
 
         std::fs::remove_dir_all(&repo).ok();
         Ok(())
