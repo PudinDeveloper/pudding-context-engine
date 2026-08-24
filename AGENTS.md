@@ -9,7 +9,7 @@ file.
 
 ```bash
 cargo build --release      # 27 compiled grammars; a clean build is slow
-cargo test                 # 47 tests, all fast
+cargo test                 # 48 tests, all fast
 cargo run -- -C /path/to/repo index
 ```
 
@@ -202,7 +202,7 @@ reachable through the scope tokens folded into their members in `store.rs`.
 
 ## Status
 
-Phase 1 is built and working. 47 tests pass.
+Phase 1 is built and working. 48 tests pass.
 
 | | |
 |---|---|
@@ -304,6 +304,19 @@ itself partly wrong — the repo's own canonical answer lives in
 `docs/data-fetching/supabase-clients.mdoc` and `packages/supabase/AGENTS.md`,
 neither of which the assumed ground truth included. Grading an engine against an
 unverified target produces confident, wrong conclusions.
+
+**A test that reads machine-wide state is measuring the machine.**
+`a_held_lock_reads_as_live_and_a_dropped_one_is_reaped` asserted
+`live().len() == before + 1` against the shared sessions directory — which holds
+a lock for every `pudding serve` on the box. Editors start and stop those on
+their own schedule, so the count moved underneath the test: 2 failures in 5 runs
+while an MCP host was restarting servers, 0 in 10 with nothing churning. Running
+the test alone did not clear it, which is what ruled out the obvious suspicion
+that the two `session` tests were racing each other. Reproducing it on demand
+took a helper that added and released held locks in that directory: 3 failures
+in 10 runs, then 0 in 20 after the fix. `session` and `registry` now take the
+directory as a parameter, and their tests pass one of their own — the registry
+test had also been writing to the user's real `registry.json`.
 
 **Separate what was measured from what was inferred**, in writing, every time.
 
